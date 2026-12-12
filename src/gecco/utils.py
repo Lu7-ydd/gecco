@@ -46,8 +46,8 @@ def select_module_genes(
 
 def add_depth_labels_to_obs(adata, result, *, include_true=False):
     """
-    把 result.cell_assignments 里的层级标签写入 adata.obs。
-    默认写入 depth1/depth2/...；可选写入 true_depth1/true_depth2/...。
+    Write hierarchical labels from result.cell_assignments to adata.obs.
+    Writes depth1/depth2/... by default; optionally true_depth1/true_depth2/....
     """
     ca = result.cell_assignments.reindex(adata.obs_names)
 
@@ -57,7 +57,7 @@ def add_depth_labels_to_obs(adata, result, *, include_true=False):
 
     depth_cols = sorted([c for c in ca.columns if re.match(r"^depth\d+$", c)], key=_depth_key)
     if not depth_cols:
-        raise ValueError("result.cell_assignments 里没有 depth 列")
+        raise ValueError("result.cell_assignments has no depth columns")
 
     old_depth_cols = [c for c in adata.obs if re.match(r"^depth\d+$", str(c))]
     adata.obs.drop(columns=old_depth_cols, inplace=True)
@@ -89,18 +89,18 @@ def add_tree_labels_to_var(
     include_root: bool = True,
 ) -> None:
     """
-    给每个基因打树层级标签，写到 adata.var。
-    标签语义与 plot_node_genes 一致（gene_source / include_root 同义）。
+    Label each gene with its tree levels and write them to adata.var.
+    Labels follow plot_node_genes (gene_source / include_root have the same meaning).
 
-    输出列：
-    - depth{d}: 第 d 层节点ID（动态列，不再固定 depth1~depth3）
-    - tree_path: 基因所在节点路径（多路径用 ';' 拼接）
-    - tree_depth: 基因出现的最深层级（未命中为 0）
+    Output columns:
+    - depth{d}: node ID at level d (columns created dynamically, not fixed to depth1-depth3)
+    - tree_path: path of nodes containing the gene (multiple paths joined by ';')
+    - tree_depth: deepest level at which the gene appears (0 if absent)
     """
     if gene_source not in {"direct", "total"}:
         raise ValueError("gene_source must be 'direct' or 'total'")
 
-    # 清理旧 depth 列，避免历史列残留。
+    # Remove existing depth columns so stale columns do not persist.
     old_depth_cols = [c for c in adata.var.columns if re.match(r"^depth\d+$", str(c))]
     if old_depth_cols:
         adata.var.drop(columns=old_depth_cols, inplace=True)
